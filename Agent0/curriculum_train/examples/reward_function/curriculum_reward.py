@@ -33,14 +33,13 @@ def _bleu_distance_matrix(sentences):
     n = len(sentences)
     dist = np.zeros((n, n))
     smoother = SmoothingFunction().method1
+    tokens = [sentence.split() for sentence in sentences]
     for i in tqdm(range(n), desc="  - Calculating BLEU distance matrix", leave=False):
-        for j in range(i, n):
-            if i == j:
-                score = 1.0
-            else:
-                ref = [sentences[j].split()]
-                hyp = sentences[i].split()
-                score = sentence_bleu(ref, hyp, smoothing_function=smoother)
+        for j in range(i + 1, n):
+            # Neither question is the reference in a clustering distance.
+            forward = sentence_bleu([tokens[j]], tokens[i], smoothing_function=smoother)
+            reverse = sentence_bleu([tokens[i]], tokens[j], smoothing_function=smoother)
+            score = (forward + reverse) / 2
             dist[i, j] = dist[j, i] = 1 - score
     return dist
 
